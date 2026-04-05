@@ -1,0 +1,40 @@
+# ═══════════════════════════════════════════════════════════════
+# Open MCP Client — Docker Compose
+# ═══════════════════════════════════════════════════════════════
+# Usage:
+#   docker compose up --build
+#   docker compose up -d   (detached)
+
+services:
+  # ─── Frontend (Next.js) ─────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LANGSMITH_API_KEY=${LANGSMITH_API_KEY}
+      - AGENT_DEPLOYMENT_URL=http://agent:8123
+      - COPILOT_MODEL=${COPILOT_MODEL:-gpt-4o-mini}
+      - COPILOT_TEMPERATURE=${COPILOT_TEMPERATURE:-0}
+      - COPILOT_MAX_TOKENS=${COPILOT_MAX_TOKENS:-4096}
+    depends_on:
+      - agent
+    restart: unless-stopped
+
+  # ─── Agent (Python LangGraph) ───────────────────────────────
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    ports:
+      - "8123:8123"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LANGSMITH_API_KEY=${LANGSMITH_API_KEY}
+      - AGENT_MODEL=${AGENT_MODEL:-gpt-4o}
+      - AGENT_TEMPERATURE=${AGENT_TEMPERATURE:-0}
+      - AGENT_MAX_RETRIES=${AGENT_MAX_RETRIES:-2}
+    restart: unless-stopped
